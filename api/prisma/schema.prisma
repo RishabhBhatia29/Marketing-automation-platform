@@ -1,0 +1,66 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id         Int           @id @default(autoincrement())
+  email      String        @unique
+  name       String
+  password   String        // hashed password
+  role       String        @default("viewer") // admin | marketer | viewer
+  country    String        @default("IN")
+  signupDate DateTime      @default(now())
+  createdAt  DateTime      @default(now())
+  jobs       CampaignJob[]
+  events     Event[]
+}
+
+model Campaign {
+  id          Int              @id @default(autoincrement())
+  name        String
+  status      String           @default("pending")
+  scheduledAt DateTime?
+  createdAt   DateTime         @default(now())
+  jobs        CampaignJob[]
+  segment     AudienceSegment?
+  events      Event[]
+}
+
+model AudienceSegment {
+  id         Int      @id @default(autoincrement())
+  campaignId Int      @unique
+  filters    Json     // e.g. { "country": "IN", "signupDaysBefore": 30 }
+  createdAt  DateTime @default(now())
+  campaign   Campaign @relation(fields: [campaignId], references: [id])
+}
+
+model CampaignJob {
+  id         Int      @id @default(autoincrement())
+  campaignId Int
+  userId     Int?     // which user this job targets
+  status     String   @default("pending")
+  attempts   Int      @default(0)
+  error      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  campaign   Campaign @relation(fields: [campaignId], references: [id])
+  user       User?    @relation(fields: [userId], references: [id])
+}
+
+model Event {
+  id         Int      @id @default(autoincrement())
+  type       String   // email_opened | link_clicked | bounced | unsubscribed
+  userId     Int
+  campaignId Int
+  metadata   Json?    // optional extra data e.g. { "link": "https://..." }
+  createdAt  DateTime @default(now())
+
+  user       User     @relation(fields: [userId], references: [id])
+  campaign   Campaign @relation(fields: [campaignId], references: [id])
+}
