@@ -9,39 +9,49 @@ export class CampaignsProcessor extends WorkerHost {
   }
 
   async process(job: Job): Promise<void> {
-    const { campaignId, campaignName, jobId } = job.data;
+    const { campaignId, jobId, userId } = job.data;
 
-    console.log(`[Worker] Processing job #${job.id} → DB jobId: ${jobId}`);
-
-    // Mark as processing
     await this.prisma.campaignJob.update({
       where: { id: jobId },
       data: { status: 'processing', attempts: { increment: 1 } },
     });
 
     try {
-      // Simulate sending (replace with real logic later)
-      await new Promise(resolve => setTimeout(resolve, 500));
+      await new Promise((resolve) => setTimeout(resolve, 500));
 
-      // Mark as sent
       await this.prisma.campaignJob.update({
         where: { id: jobId },
         data: { status: 'sent' },
       });
 
-      console.log(`[Worker] ✅ Campaign "${campaignName}" sent — jobId: ${jobId}`);
-
+      console.log(`[Worker] ✅ jobId: ${jobId} sent`);
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : String(err);
-
-      // Mark as failed, store error
       await this.prisma.campaignJob.update({
         where: { id: jobId },
-        data: { status: 'failed', error: errorMessage },
+        data: { status: 'failed', error: err.message },
       });
 
-      console.error(`[Worker] ❌ Failed jobId: ${jobId} — ${errorMessage}`);
-      throw err; // rethrow so BullMQ knows the job failed and can retry
+      // Notify n8n about the failure
+      await this.notifyN8n({ campaignId, jobId, userId, error: err.message });
+
+      throw err;
+    }
+  }
+
+  private async notifyN8n(payload: object) {
+    try {
+      const url = process.env.N8N_WEBHOOK_URL;
+      if (!url) return;
+
+      await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      console.log('[Worker] n8n notified of failure');
+    } catch (e) {
+      console.error('[Worker] Failed to notify n8n:', e.message);
     }
   }
 }

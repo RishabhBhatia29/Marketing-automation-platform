@@ -70,6 +70,7 @@ export class CampaignsService {
   async getJobs(campaignId: number) {
     return this.prisma.campaignJob.findMany({
       where: { campaignId },
+      include: { user: { select: { name: true, email: true } } },
       orderBy: { createdAt: 'desc' },
     });
   }

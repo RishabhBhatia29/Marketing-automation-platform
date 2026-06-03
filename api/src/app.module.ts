@@ -5,6 +5,9 @@ import { CampaignsModule } from './campaigns/campaigns.module';
 import { SegmentsModule } from './segments/segments.module';
 import { EventsModule } from './events/events.module';
 import { AuthModule } from './auth/auth.module';
+import { WebhooksModule } from './webhooks/webhooks.module';
+import { FlowsModule } from './flows/flows.module';
+
 
 @Module({
   imports: [
@@ -19,6 +22,8 @@ import { AuthModule } from './auth/auth.module';
     SegmentsModule,
     EventsModule,
     AuthModule,
+    WebhooksModule,
+    FlowsModule,
   ],
 })
 export class AppModule {}

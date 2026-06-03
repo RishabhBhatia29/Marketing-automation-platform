@@ -64,3 +64,13 @@ model Event {
   user       User     @relation(fields: [userId], references: [id])
   campaign   Campaign @relation(fields: [campaignId], references: [id])
 }
+
+model Flow {
+  id          Int      @id @default(autoincrement())
+  name        String
+  steps       Json
+  connections Json
+  version     Int      @default(1)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
